@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Train Timetables</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #1a1a2e;
+            --text-muted: #6b7280;
+            --primary: #1d6fa4;
+            --primary-light: #e8f4fd;
+            --border: #e5e7eb;
+            --shadow: rgba(0,0,0,0.06);
+            --info-bg: #e8f4fd;
+            --info-border: #1d6fa4;
+            --info-icon: #1d6fa4;
+            --warning-bg: #fff8e1;
+            --warning-border: #f59e0b;
+            --warning-icon: #f59e0b;
+            --update-bg: #ecfdf5;
+            --update-border: #10b981;
+            --update-icon: #10b981;
+        }
+        [data-theme="dark"] {
+            --bg: #0d1117;
+            --card-bg: #161b22;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --primary: #58a6ff;
+            --primary-light: #1a2333;
+            --border: #30363d;
+            --shadow: rgba(0,0,0,0.4);
+            --info-bg: #1a2333;
+            --info-border: #58a6ff;
+            --info-icon: #58a6ff;
+            --warning-bg: #2a1f00;
+            --warning-border: #d29922;
+            --warning-icon: #d29922;
+            --update-bg: #0d2a1f;
+            --update-border: #3fb950;
+            --update-icon: #3fb950;
+        }
+        * { font-family: 'Barlow Semi Condensed', sans-serif; box-sizing: border-box; }
+        body { margin: 0; padding: 24px 20px; background: var(--bg); color: var(--text); transition: background 0.3s, color 0.2s; }
+        .container { max-width: 1260px; margin: 0 auto; }
+
+        /* TOP BAR */
+        .top-bar {
+            display: flex; justify-content: center; align-items: center;
+            margin-bottom: 28px; padding-bottom: 18px;
+            border-bottom: 2px solid var(--border);
+            position: relative;
+        }
+        h1 {
+            font-weight: 700; text-transform: uppercase; font-size: 38px; margin: 0;
+            letter-spacing: 2px; color: var(--text); text-align: center;
+        }
+        h1 span { color: var(--primary); }
+        .controls { position: absolute; right: 0; }
+        .controls { display: flex; gap: 10px; }
+        .btn {
+            background: var(--card-bg); border: 1px solid var(--border); color: var(--text);
+            padding: 9px 18px; border-radius: 8px; cursor: pointer; font-weight: 600;
+            font-size: 14px; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+        }
+        .btn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+        .back-btn { position: absolute; left: 0; text-decoration: none; }
+        .back-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+        /* INFO PANEL */
+        #info-panel { margin-bottom: 24px; }
+        #info-panel:empty { margin-bottom: 0; }
+        .info-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+        }
+        .info-msg {
+            display: flex; align-items: flex-start; gap: 14px;
+            padding: 14px 18px; border-radius: 10px;
+            border-left: 4px solid var(--info-border);
+            background: var(--info-bg);
+            transition: transform 0.2s;
+        }
+        .info-msg:hover { transform: translateY(-2px); }
+        .info-msg.warning { border-color: var(--warning-border); background: var(--warning-bg); }
+        .info-msg.update { border-color: var(--update-border); background: var(--update-bg); }
+        .info-msg-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+        .info-msg-body { flex: 1; min-width: 0; }
+        .info-msg-text { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4; }
+        .info-msg-date { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-weight: 400; }
+        .info-panel-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+        }
+        .info-panel-title {
+            font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;
+            color: var(--text-muted);
+        }
+        .info-panel-line { flex: 1; height: 1px; background: var(--border); }
+
+        /* SEARCH */
+        .search-section { margin-bottom: 32px; }
+        .search-wrapper {
+            position: relative; max-width: 700px; margin: 0 auto;
+        }
+        .search-icon {
+            position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+            font-size: 18px; pointer-events: none; color: var(--text-muted);
+        }
+        #searchInput {
+            width: 100%; padding: 16px 20px 16px 50px;
+            border-radius: 12px; border: 2px solid var(--border);
+            background: var(--card-bg); color: var(--text);
+            font-size: 18px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+        #searchInput:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(29,111,164,0.12);
+        }
+        .search-hint {
+            text-align: center; margin-top: 10px; font-size: 13px; color: var(--text-muted);
+        }
+        .search-hint code {
+            background: var(--border); padding: 1px 6px; border-radius: 4px; font-size: 12px;
+        }
+        #search-result-count {
+            text-align: center; margin-top: 8px; font-size: 13px;
+            color: var(--primary); font-weight: 600; min-height: 18px;
+        }
+
+        /* COLUMNS */
+        .columns { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+        .column {
+            flex: 1; min-width: 360px; background: var(--card-bg);
+            padding: 28px; border-radius: 14px; border: 1px solid var(--border);
+            box-shadow: 0 2px 12px var(--shadow);
+        }
+        h2 {
+            text-align: center; color: var(--primary); font-weight: 700;
+            text-transform: uppercase; font-size: 30px; margin: 0 0 28px 0;
+            letter-spacing: 1.5px; display: flex; align-items: center;
+            justify-content: center; gap: 10px;
+        }
+        h2::before, h2::after {
+            content: ''; flex: 1; height: 2px; background: var(--border);
+        }
+
+        /* CATEGORY GROUPS */
+        .category-header {
+            display: flex; align-items: center; margin: 22px 0 12px;
+        }
+        .category-header::before, .category-header::after {
+            content: ''; flex: 1; border-bottom: 1px solid var(--border);
+        }
+        .category-header span {
+            padding: 0 14px; font-size: 18px; font-weight: 700;
+            color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        /* TRAIN ITEMS */
+        .train-item {
+            display: flex; align-items: center; padding: 8px 12px;
+            text-decoration: none; color: inherit;
+            border-radius: 8px; margin-bottom: 2px;
+            transition: background 0.15s, transform 0.15s;
+            border: 1px solid transparent;
+            gap: 0;
+        }
+        .train-item:hover {
+            background: var(--primary-light);
+            border-color: var(--border);
+            transform: translateX(4px);
+        }
+        .cat-badge {
+            padding: 4px 12px; border-radius: 6px; font-weight: 700; font-size: 15px;
+            margin-right: 16px; min-width: 58px; text-align: center;
+            display: inline-block; letter-spacing: 0.5px; flex-shrink: 0;
+        }
+        .cat-badge--multi {
+            font-size: 11px;
+            letter-spacing: 0;
+            line-height: 1.4;
+            padding: 3px 8px;
+        }
+        /* Číselná část – fixní šířka aby trasy začínaly ve stejném sloupci.
+           ch = šířka znaku "0" daného fontu; 421xx/422xx má 10 znaků → 12ch s rezervou */
+        .train-num {
+            font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+            width: 12ch; flex-shrink: 0; white-space: nowrap; overflow: hidden;
+            text-overflow: ellipsis; color: var(--text);
+        }
+        /* Svislý oddělovač */
+        .train-sep {
+            display: inline-block; width: 1px; height: 1.1em;
+            background: var(--border); margin: 0 14px; flex-shrink: 0;
+            align-self: center;
+        }
+        /* Trasa – roztáhne se do zbytku prostoru */
+        .train-route {
+            font-size: 15px; font-weight: 500; color: var(--text);
+            flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* NOVINKY */
+        .novinky-section {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 18px 28px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+        .novinky-titulek {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .novinky-text {
+            font-size: 16px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .novinky-rezerva {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        /* MISC */
+        .hidden { display: none !important; }
+        .no-results {
+            text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 16px;
+        }
+
+        /* FOOTER */
+        .site-footer {
+            margin-top: 40px; padding: 20px 0;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 13px; color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+        .site-footer a {
+            color: var(--primary); text-decoration: none; font-weight: 600;
+        }
+        .site-footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 900px) {
+            .top-bar { flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+            h1 { font-size: 28px; order: -1; width: 100%; }
+            .back-btn, .controls { position: static; }
+            .columns { flex-direction: column; }
+            .column { min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <a class="btn back-btn" href="../">
+                <svg viewBox="0 0 24 24"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"></path></svg>
+                Back to region selection
+            </a>
+            <h1>Train <span>Timetables</span></h1>
+            <div class="controls">
+                <button class="btn" id="theme-toggle">🌙 Dark Mode</button>
+            </div>
+        </div>
+
+        <!-- NOVINKY (vloženo při generaci z novinky.txt) -->
+        
+
+        <!-- INFO PANEL – načítá se z info.json -->
+        <div id="info-panel"></div>
+
+        <!-- VYHLEDÁVÁNÍ -->
+        <div class="search-section">
+            <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="Train number, route or category..." oninput="filterTrains()">
+            </div>
+            <div class="search-hint">
+                <strong>Tip:</strong> Search by train number (e.g. <code>1603</code>), category (<code>EIJ</code>), or multiple terms separated by commas (<code>ECE, 132055</code>).
+            </div>
+            <div id="search-result-count"></div>
+        </div>
+
+        <div class="columns">
+            <div class="column">
+                <h2>Passenger Trains</h2>
+                <div id="osobniList"><div class="category-group"><div class="category-header"><span>EIE • EIJ • EIS • EIM</span></div><a href="export/EIE_2xxx.html" class="train-item" data-search="EIE 23/25/26/27xx | Lublin Główny - Dęblin " data-numbers=""><span class="cat-badge" style="background-color: #0011FF; color: #FFFFFF;">EIE</span><span class="train-num">23/25/26/27xx</span><span class="train-sep"></span><span class="train-route">Lublin Główny - Dęblin</span></a><a href="export/EIE_3xxx.html" class="train-item" data-search="EIE 32/52/62/72xx | Dęblin - Lublin Główny " data-numbers=""><span class="cat-badge" style="background-color: #0011FF; color: #FFFFFF;">EIE</span><span class="train-num">32/52/62/72xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Lublin Główny</span></a></div><div class="category-group"><div class="category-header"><span>MPE • MPJ • MPS • MPM</span></div><a href="export/MPE_121xx.html" class="train-item" data-search="MPE 121xx | Dęblin - Chełm 12101 12103 12105 12107 12109 12111 12113 12115 12117 12119 12121 12123 12125 12127 12129 12131 12133 12135 12137 12139" data-numbers="12101 12103 12105 12107 12109 12111 12113 12115 12117 12119 12121 12123 12125 12127 12129 12131 12133 12135 12137 12139"><span class="cat-badge" style="background-color: #0094FF; color: #FFFFFF;">MPE</span><span class="train-num">121xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/MPE_211xx.html" class="train-item" data-search="MPE 211xx | Chełm - Dęblin 21100 21102 21104 21106 21108 21110 21112 21114 21116 21118 21120 21122 21124 21126 21128 21130 21132 21134 21136 21138" data-numbers="21100 21102 21104 21106 21108 21110 21112 21114 21116 21118 21120 21122 21124 21126 21128 21130 21132 21134 21136 21138"><span class="cat-badge" style="background-color: #0094FF; color: #FFFFFF;">MPE</span><span class="train-num">211xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a></div><div class="category-group"><div class="category-header"><span>MHE • MHJ • MHS</span></div><a href="export/MHE_121xx.html" class="train-item" data-search="MHE 121xx | Dęblin - Chełm 12181 12183 12185 12187" data-numbers="12181 12183 12185 12187"><span class="cat-badge" style="background-color: #000000; color: #FFFFFF;">MHE</span><span class="train-num">121xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/MHE_211xx.html" class="train-item" data-search="MHE 211xx | Chełm - Dęblin 21180 21182 21184 21186" data-numbers="21180 21182 21184 21186"><span class="cat-badge" style="background-color: #000000; color: #FFFFFF;">MHE</span><span class="train-num">211xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a></div><div class="category-group"><div class="category-header"><span>ROP • ROE • ROJ • ROS • ROM</span></div><a href="export/ROJ_22xxx_L.html" class="train-item" data-search="ROJ 223/224xx | Lublin Rury PZS R12 - Chełm " data-numbers=""><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">223/224xx</span><span class="train-sep"></span><span class="train-route">Lublin Rury PZS R12 - Chełm</span></a><a href="export/ROJ_22xxx_S.html" class="train-item" data-search="ROJ 223/224xx | Chełm - Lublin Rury PZS R12 " data-numbers=""><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">223/224xx</span><span class="train-sep"></span><span class="train-route">Chełm - Lublin Rury PZS R12</span></a><a href="export/ROJ_228xx_L.html" class="train-item" data-search="ROJ 228xx | Dęblin - Lublin Główny 22801 22803 22805 22807 22809 22811 22813 22815 22817 22819 22821 22823 22825 22827 22829 22831 22833 22835 22837 22839 22841" data-numbers="22801 22803 22805 22807 22809 22811 22813 22815 22817 22819 22821 22823 22825 22827 22829 22831 22833 22835 22837 22839 22841"><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">228xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Lublin Główny</span></a><a href="export/ROJ_228xx_S.html" class="train-item" data-search="ROJ 228xx | Lublin Główny - Dęblin 22850 22852 22854 22856 22858 22860 22862 22864 22866 22868 22870 22872 22874 22876 22878 22880 22882 22884 22886 22888 22890" data-numbers="22850 22852 22854 22856 22858 22860 22862 22864 22866 22868 22870 22872 22874 22876 22878 22880 22882 22884 22886 22888 22890"><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">228xx</span><span class="train-sep"></span><span class="train-route">Lublin Główny - Dęblin</span></a><a href="export/ROJ_229xx_L.html" class="train-item" data-search="ROJ 229xx | Dęblin - Lublin Główny 22901 22903 22905 22907 22909 22911 22913 22915 22917 22919 22921 22923 22925 22927 22929 22931 22933 22935 22937 22939" data-numbers="22901 22903 22905 22907 22909 22911 22913 22915 22917 22919 22921 22923 22925 22927 22929 22931 22933 22935 22937 22939"><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">229xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Lublin Główny</span></a><a href="export/ROJ_229xx_S.html" class="train-item" data-search="ROJ 229xx | Lublin Główny - Dęblin 22950 22952 22954 22956 22958 22960 22962 22964 22966 22968 22970 22972 22974 22976 22978 22980 22982 22984 22986 22988" data-numbers="22950 22952 22954 22956 22958 22960 22962 22964 22966 22968 22970 22972 22974 22976 22978 22980 22982 22984 22986 22988"><span class="cat-badge" style="background-color: #D9FF99; color: #000000;">ROJ</span><span class="train-num">229xx</span><span class="train-sep"></span><span class="train-route">Lublin Główny - Dęblin</span></a></div></div>
+                <div class="no-results hidden" id="no-osobni">No results found.</div>
+            </div>
+            <div class="column">
+                <h2>Freight Trains</h2>
+                <div id="nakladniList"><div class="category-group"><div class="category-header"><span>TDE • TDS</span></div><a href="export/TDE_1220xx.html" class="train-item" data-search="TDE 1220xx | Dęblin - Chełm 122003 122005 122007 122009 122011 122013 122015 122017 122019 122021 122023 122025 122027 122029 122031 122033 122035 122037 122039 122041 122043 122045 122047" data-numbers="122003 122005 122007 122009 122011 122013 122015 122017 122019 122021 122023 122025 122027 122029 122031 122033 122035 122037 122039 122041 122043 122045 122047"><span class="cat-badge" style="background-color: #FF9EF6; color: #000000;">TDE</span><span class="train-num">1220xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/TDS_1220xx.html" class="train-item" data-search="TDS 1220xx | Dęblin - Chełm 122049" data-numbers="122049"><span class="cat-badge" style="background-color: #333; color: #FFFFFF;">TDS</span><span class="train-num">1220xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/TDE_1221xx.html" class="train-item" data-search="TDE 1221xx | Dęblin - Adampol 122121 122123 122125 122127 122129 122131 122133 122135 122137 122139 122141 122143 122145 122147 122149 122151 122153 122155 122157 122159 122161 122163 122165" data-numbers="122121 122123 122125 122127 122129 122131 122133 122135 122137 122139 122141 122143 122145 122147 122149 122151 122153 122155 122157 122159 122161 122163 122165"><span class="cat-badge" style="background-color: #FF9EF6; color: #000000;">TDE</span><span class="train-num">1221xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Adampol</span></a><a href="export/TDS_1221xx.html" class="train-item" data-search="TDS 1221xx | Dęblin - Adampol 122167" data-numbers="122167"><span class="cat-badge" style="background-color: #333; color: #FFFFFF;">TDS</span><span class="train-num">1221xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Adampol</span></a><a href="export/TDE_2120xx.html" class="train-item" data-search="TDE 2120xx | Chełm - Dęblin 212010 212012 212014 212016 212018 212020 212022 212024 212026 212028 212030 212032 212034 212036 212038 212040 212042 212044 212046 212048 212050 212052 212054 212056" data-numbers="212010 212012 212014 212016 212018 212020 212022 212024 212026 212028 212030 212032 212034 212036 212038 212040 212042 212044 212046 212048 212050 212052 212054 212056"><span class="cat-badge" style="background-color: #FF9EF6; color: #000000;">TDE</span><span class="train-num">2120xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a><a href="export/TDS_2120xx.html" class="train-item" data-search="TDS 2120xx | Chełm - Dęblin 212028" data-numbers="212028"><span class="cat-badge" style="background-color: #333; color: #FFFFFF;">TDS</span><span class="train-num">2120xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a><a href="export/TDE_2121xx.html" class="train-item" data-search="TDE 2121xx | Adampol - Dęblin 212120 212122 212124 212126 212128 212130 212132 212134 212136 212138 212140 212142 212144 212146 212148 212150 212152 212154 212156 212158 212160 212162 212164 212166" data-numbers="212120 212122 212124 212126 212128 212130 212132 212134 212136 212138 212140 212142 212144 212146 212148 212150 212152 212154 212156 212158 212160 212162 212164 212166"><span class="cat-badge" style="background-color: #FF9EF6; color: #000000;">TDE</span><span class="train-num">2121xx</span><span class="train-sep"></span><span class="train-route">Adampol - Dęblin</span></a><a href="export/TDS_2121xx.html" class="train-item" data-search="TDS 2121xx | Adampol - Dęblin 212152" data-numbers="212152"><span class="cat-badge" style="background-color: #333; color: #FFFFFF;">TDS</span><span class="train-num">2121xx</span><span class="train-sep"></span><span class="train-route">Adampol - Dęblin</span></a></div><div class="category-group"><div class="category-header"><span>TME • TMS</span></div><a href="export/TME_1240xx.html" class="train-item" data-search="TME 1240xx | Dęblin - Chełm 124001 124003 124005 124007 124009 124011 124013 124015 124017 124019 124021 124023 124025 124027 124029 124031 124033 124035 124037 124039 124041 124043 124045 124047" data-numbers="124001 124003 124005 124007 124009 124011 124013 124015 124017 124019 124021 124023 124025 124027 124029 124031 124033 124035 124037 124039 124041 124043 124045 124047"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TME</span><span class="train-num">1240xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/TMS_1240xx.html" class="train-item" data-search="TMS 1240xx | Dęblin - Chełm 124013" data-numbers="124013"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">1240xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Chełm</span></a><a href="export/TME_1341xx.html" class="train-item" data-search="TME 1341xx | Dęblin - Lublin Rury PZS R12 134103 134105 134107 134109 134111 134113 134115 134117 134119 134121 134123 134125 134127 134129 134131 134133 134135 134137 134139 134141 134143 134145 134147 134149" data-numbers="134103 134105 134107 134109 134111 134113 134115 134117 134119 134121 134123 134125 134127 134129 134131 134133 134135 134137 134139 134141 134143 134145 134147 134149"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TME</span><span class="train-num">1341xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Lublin Rury PZS R12</span></a><a href="export/TMS_1341xx.html" class="train-item" data-search="TMS 1341xx | Dęblin - Lublin Rury PZS R12 134127" data-numbers="134127"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">1341xx</span><span class="train-sep"></span><span class="train-route">Dęblin - Lublin Rury PZS R12</span></a><a href="export/TME_2140xx.html" class="train-item" data-search="TME 2140xx | Chełm - Dęblin 214000 214002 214004 214006 214008 214010 214012 214014 214016 214018 214020 214022 214024 214026 214028 214030 214032 214034 214036 214038 214040 214042 214044 214046" data-numbers="214000 214002 214004 214006 214008 214010 214012 214014 214016 214018 214020 214022 214024 214026 214028 214030 214032 214034 214036 214038 214040 214042 214044 214046"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TME</span><span class="train-num">2140xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a><a href="export/TMS_2140xx.html" class="train-item" data-search="TMS 2140xx | Chełm - Dęblin 214006" data-numbers="214006"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">2140xx</span><span class="train-sep"></span><span class="train-route">Chełm - Dęblin</span></a><a href="export/TMS_2342xx.html" class="train-item" data-search="TMS 2342xx | Lublin Północny - Lublin Rury PZS R12 234260 234262 234264 234266 234268 234270 234272 234274 234276 234278 234280 234282" data-numbers="234260 234262 234264 234266 234268 234270 234272 234274 234276 234278 234280 234282"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">2342xx</span><span class="train-sep"></span><span class="train-route">Lublin Północny - Lublin Rury PZS R12</span></a><a href="export/TME_3141xx.html" class="train-item" data-search="TME 3141xx | Lublin Rury PZS R12 - Dęblin 314108 314110 314112 314114 314116 314118 314120 314122 314124 314126 314128 314130 314132 314134 314136 314138 314140 314142 314144 314146 314148 314150 314152 314154" data-numbers="314108 314110 314112 314114 314116 314118 314120 314122 314124 314126 314128 314130 314132 314134 314136 314138 314140 314142 314144 314146 314148 314150 314152 314154"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TME</span><span class="train-num">3141xx</span><span class="train-sep"></span><span class="train-route">Lublin Rury PZS R12 - Dęblin</span></a><a href="export/TMS_3141xx.html" class="train-item" data-search="TMS 3141xx | Lublin Rury PZS R12 - Dęblin 314140" data-numbers="314140"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">3141xx</span><span class="train-sep"></span><span class="train-route">Lublin Rury PZS R12 - Dęblin</span></a><a href="export/TMS_3242xx.html" class="train-item" data-search="TMS 3242xx | Lublin Rury PZS R12 - Lublin Północny 324231 324233 324235 324237 324239 324241 324243 324245 324247 324249 324251 324253" data-numbers="324231 324233 324235 324237 324239 324241 324243 324245 324247 324249 324251 324253"><span class="cat-badge" style="background-color: #008080; color: #ffffff;">TMS</span><span class="train-num">3242xx</span><span class="train-sep"></span><span class="train-route">Lublin Rury PZS R12 - Lublin Północny</span></a></div></div>
+                <div class="no-results hidden" id="no-nakladni">No results found.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ── INFO PANEL ──────────────────────────────────────────── */
+        const ICONS = { info: 'ℹ️', warning: '⚠️', update: '✅' };
+
+        fetch('info.json')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.messages || data.messages.length === 0) return;
+                const panel = document.getElementById('info-panel');
+                panel.innerHTML =
+                    `<div class="info-panel-header">
+                        <div class="info-panel-line"></div>
+                        <span class="info-panel-title">Latest Notices</span>
+                        <div class="info-panel-line"></div>
+                    </div>
+                    <div class="info-grid">
+                        ${data.messages.map(m => {
+                            const type = m.type || 'info';
+                            const icon = ICONS[type] || 'ℹ️';
+                            const dateHtml = m.date ? `<div class="info-msg-date">📅 ${m.date}</div>` : '';
+                            return `<div class="info-msg ${type !== 'info' ? type : ''}">
+                                <span class="info-msg-icon">${icon}</span>
+                                <div class="info-msg-body">
+                                    <div class="info-msg-text">${m.text}</div>
+                                    ${dateHtml}
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+            })
+            .catch(() => {});
+
+        /* ── DARK MODE ───────────────────────────────────────────── */
+        const btn = document.getElementById('theme-toggle');
+        const applyTheme = (dark) => {
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            btn.textContent = dark ? '☀️ Light Mode' : '🌙 Dark Mode';
+        };
+        applyTheme(localStorage.getItem('theme') === 'dark');
+        btn.onclick = () => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            localStorage.setItem('theme', isDark ? 'light' : 'dark');
+            applyTheme(!isDark);
+        };
+
+        /* ── VYHLEDÁVÁNÍ ─────────────────────────────────────────── */
+        function filterTrains() {
+            const input = document.getElementById('searchInput').value.toLowerCase().trim();
+            const parts = input ? input.split(',').map(p => p.trim()).filter(p => p) : [];
+            let totalVisible = 0;
+
+            ['osobniList', 'nakladniList'].forEach((listId, idx) => {
+                const list = document.getElementById(listId);
+                const noRes = document.getElementById(idx === 0 ? 'no-osobni' : 'no-nakladni');
+                const groups = list.getElementsByClassName('category-group');
+                let colVisible = 0;
+
+                for (const g of groups) {
+                    const items = g.getElementsByClassName('train-item');
+                    let anyVisible = false;
+                    for (const item of items) {
+                        const content = item.getAttribute('data-search').toLowerCase();
+                        const show = parts.length === 0 || parts.some(term => {
+                            // Přímé vyhledávání v celém textu včetně čísel
+                            if (content.indexOf(term) !== -1) return true;
+                            // Vyhledávání podle čísla vlaku (přesná shoda v číselné řadě)
+                            const nums = (item.getAttribute('data-numbers') || '').split(' ');
+                            return nums.includes(term);
+                        });
+                        item.classList.toggle('hidden', !show);
+                        if (show) { anyVisible = true; colVisible++; totalVisible++; }
+                    }
+                    g.classList.toggle('hidden', !anyVisible);
+                }
+
+                noRes.classList.toggle('hidden', colVisible > 0 || parts.length === 0);
+            });
+
+            const countEl = document.getElementById('search-result-count');
+            if (parts.length === 0) {
+                countEl.textContent = '';
+            } else {
+                countEl.textContent = totalVisible === 0
+                    ? 'No timetables found.'
+                    : `Found ${totalVisible} timetable${totalVisible !== 1 ? 's' : ''}.`;
+            }
+        }
+    </script>
+
+    <footer class="site-footer">
+        &copy; 2026 <strong>TheFloxiCz</strong> &nbsp;·&nbsp; Last update: 17. 12. 2026 &nbsp;·&nbsp; Version 1.0
+    </footer>
+</body>
+</html>
